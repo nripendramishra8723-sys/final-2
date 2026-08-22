@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f2e9">
+  <title>you again?</title>
+  <style>
+    :root {
+      --bg: #f6f2e9;
+      --ink: #171616;
+      --muted: rgba(23,22,22,.62);
+      --line: rgba(23,22,22,.18);
+      --accent: #ff4e8a;
+      --surface: rgba(255,255,255,.55);
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+      --ease-out: cubic-bezier(.16, 1, .3, 1);
+      --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; min-height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: var(--sans);
+      transition: background-color .65s var(--ease-out), color .65s var(--ease-out);
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    #app, #fx, #confetti { position: fixed; inset: 0; }
+    #app { isolation: isolate; overflow: hidden; }
+    #fx, #confetti { pointer-events: none; }
+    #confetti { z-index: 5; }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      min-height: 100dvh;
+      padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .stage > .panel { width: min(100%, 680px); text-align: center; position: relative; }
+    .stage.enter-pop .panel { animation: panel-pop .65s var(--ease-spring) both; }
+    .stage.enter-slide .panel { animation: panel-slide .7s var(--ease-out) both; }
+    .stage.enter-drop .panel { animation: panel-drop .74s var(--ease-out) both; }
+    .stage.enter-cut .panel { animation: panel-cut .42s var(--ease-out) both; }
+
+    .kicker { margin: 0 0 10px; font: 700 11px/1.25 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    h1, h2, p { margin: 0; }
+    h1 { font: 700 clamp(2rem, 7.2vw, 4.4rem)/.98 var(--serif); letter-spacing: -.055em; }
+    h2 { font: 750 clamp(1.3rem, 4.8vw, 2.15rem)/1.08 var(--sans); letter-spacing: -.05em; }
+    .lead { margin: 14px auto 0; max-width: 510px; color: var(--muted); font-size: clamp(.98rem, 3.5vw, 1.18rem); line-height: 1.5; }
+    .small { margin-top: 10px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+    .row.compact { margin-top: 18px; }
+
+    .btn {
+      position: relative;
+      min-width: 108px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 12px 20px;
+      color: var(--bg);
+      background: var(--ink);
+      cursor: pointer;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 35%, transparent);
+      transition: transform .22s var(--ease-spring), opacity .22s ease, background-color .3s ease;
+    }
+    .btn:hover { transform: translateY(-2px) rotate(-1deg); }
+    .btn:active { transform: translateY(2px) scale(.96); box-shadow: none; }
+    .btn.ghost { color: var(--ink); background: transparent; box-shadow: none; }
+    .btn:disabled { cursor: default; opacity: .52; transform: none; }
+    .continue { margin-top: 24px; }
+    .button-bounce { animation: button-bounce .45s var(--ease-spring); }
+
+    .floating-word { position: absolute; font: 700 clamp(3.5rem, 16vw, 8.5rem)/1 var(--serif); letter-spacing: -.08em; }
+    .hi-seq { position: relative; height: 48dvh; min-height: 300px; width: min(100%, 720px); }
+    .hello-one { left: 9%; top: 15%; opacity: 0; animation: hello-in .55s var(--ease-spring) .15s both, hello-away .36s ease 1.15s forwards; }
+    .hello-two { right: 9%; bottom: 16%; opacity: 0; animation: hello-in .55s var(--ease-spring) 1.65s both, hello-away .36s ease 2.65s forwards; }
+    .opening-line { position: absolute; left: 50%; top: 47%; width: min(92%, 590px); transform: translate(-50%, -50%); opacity: 0; animation: fly-across .9s var(--ease-out) 3.15s both, dissolve-up .45s ease 4.65s forwards; }
+    .opening-line h1 { font-size: clamp(1.85rem, 6.6vw, 3.65rem); }
+    .hopefully { display: block; margin-top: 13px; color: var(--muted); font: italic clamp(1rem, 3.8vw, 1.3rem)/1 var(--serif); animation: hope-in .54s var(--ease-spring) 3.75s both; }
+    .memory-question { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; animation: question-in .58s var(--ease-spring) 5.22s both; }
+    .memory-question .row { margin-top: 24px; }
+    .no-slot { position: relative; width: 126px; height: 48px; }
+    .dodge { position: absolute; left: 0; top: 0; white-space: nowrap; transition: left .31s var(--ease-spring), top .31s var(--ease-spring), transform .31s var(--ease-spring); }
+    .haww { height: 1.4em; margin-top: 14px; color: var(--accent); font: 700 1.2rem var(--serif); opacity: 0; transform: scale(.6); transition: opacity .3s ease, transform .35s var(--ease-spring); }
+    .haww.show { opacity: 1; transform: scale(1); }
+
+    .terminal { width: min(100%, 520px); margin: auto; padding: clamp(20px, 5vw, 34px); border: 1px solid rgba(164,190,255,.42); border-radius: 18px; background: rgba(7,16,37,.34); box-shadow: 0 20px 60px rgba(0,0,0,.18), inset 0 0 40px rgba(113,158,255,.05); font-family: var(--mono); }
+    .terminal-title { font-size: .73rem; font-weight: 800; letter-spacing: .15em; color: rgba(227,237,255,.66); }
+    .status { min-height: 1.6em; margin: 24px 0 12px; color: rgba(227,237,255,.75); font-size: .84rem; }
+    .cursor::after { content: "_"; margin-left: 2px; animation: blink 1s step-end infinite; }
+    .track { height: 9px; overflow: hidden; border: 1px solid rgba(160,189,255,.55); border-radius: 999px; }
+    .fill { width: 0%; height: 100%; background: linear-gradient(90deg, #85a7ff, #d4e0ff); box-shadow: 0 0 20px #9db7ff; transition: width .55s var(--ease-out); }
+    .percent { margin-top: 14px; font-size: clamp(2.7rem, 11vw, 4.5rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .terminal .btn { --ink: #dce7ff; --bg: #101b38; margin-top: 24px; }
+    .found { margin-top: 22px; color: #9cf0bf; font-weight: 800; animation: found-in .44s var(--ease-spring) both; }
+
+    .choice-field { min-height: 88px; }
+    .choice-field .subline { min-height: 1.5em; margin-top: 16px; color: var(--muted); }
+    .response { margin-top: 13px; color: var(--accent); font-weight: 800; animation: text-pop .4s var(--ease-spring) both; }
+
+    .fingerprint { position: relative; min-height: 300px; width: min(100%, 620px); margin: 18px auto 0; }
+    .emoji-token { position: absolute; font-size: clamp(2.2rem, 8vw, 4.5rem); filter: drop-shadow(0 8px 8px rgba(0,0,0,.12)); opacity: 0; }
+    .token-a { left: 8%; top: 28%; animation: token-in .45s var(--ease-spring) .1s both, float 2.4s ease-in-out .65s infinite; }
+    .token-b { right: 8%; top: 19%; animation: token-in .45s var(--ease-spring) .35s both, wiggle .82s ease-in-out 1.1s infinite; }
+    .token-c { left: 19%; bottom: 13%; animation: token-in .45s var(--ease-spring) .6s both, bounce 1s ease-in-out 1.2s infinite; }
+    .token-d { right: 17%; bottom: 12%; animation: token-in .45s var(--ease-spring) .85s both, tilt 1.3s ease-in-out 1.3s infinite; }
+    .token-e { left: 49%; top: 12%; animation: token-in .45s var(--ease-spring) 1.1s both, drop-jiggle .8s var(--ease-out) 1.2s both; }
+    .fingerprint-result { position: absolute; inset: 36% 0 auto; z-index: 1; opacity: 0; animation: result-in .55s var(--ease-spring) 2.1s both; }
+    .emoji-stack { font-size: clamp(2.1rem, 9vw, 4rem); letter-spacing: .08em; }
+    .fingerprint-result .small { color: var(--muted); }
+
+    .scan { position: absolute; left: -4%; right: -4%; top: 0; height: 3px; opacity: .85; background: var(--accent); box-shadow: 0 0 22px 7px var(--accent); animation: scan 1.45s linear both; }
+    .pookie { margin-top: 18px; min-height: 1.25em; font: 900 clamp(2.9rem, 13vw, 6.5rem)/1 var(--sans); letter-spacing: -.09em; color: var(--accent); text-shadow: 2px 3px 0 color-mix(in srgb, var(--ink) 20%, transparent); }
+    .pookie span { display: inline-block; animation: letter-pop .34s var(--ease-spring) both; }
+    .spark { position: absolute; font-size: 1.3rem; animation: spark-out .82s var(--ease-out) both; }
+    .liar { margin-top: 14px; font: 700 1.7rem var(--serif); color: var(--accent); animation: text-pop .4s var(--ease-spring) both; }
+
+    .nail-display { position: relative; margin: 18px auto 4px; width: 130px; height: 130px; display: grid; place-items: center; border-radius: 48% 52% 55% 45%; background: linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.02)); box-shadow: 0 16px 42px rgba(0,0,0,.22); font-size: 5rem; animation: nail-fall .7s var(--ease-out) both; }
+    .nail-display::before { content: ""; position: absolute; inset: -12px; border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: inherit; transform: rotate(12deg); }
+    .attitude { width: min(100%, 420px); margin: 18px auto 0; padding: 18px 22px; border: 1px solid color-mix(in srgb, var(--ink) 42%, transparent); border-radius: 12px; background: var(--surface); box-shadow: 9px 10px 0 color-mix(in srgb, var(--ink) 14%, transparent); transform: rotate(-2deg); animation: attitude-in .62s var(--ease-spring) .25s both; }
+
+    .dodge-zone { position: relative; height: 126px; width: min(100%, 390px); margin: 26px auto 0; border-radius: 18px; border: 1px dashed color-mix(in srgb, var(--ink) 33%, transparent); }
+    .dodge-zone .dodge { left: 50%; top: 38px; transform: translateX(-50%); }
+    .dodge-meter { margin-top: 13px; min-height: 1.5em; color: var(--muted); }
+    .knife-line { margin-top: 17px; font-size: 2rem; letter-spacing: .4em; animation: knives 1.2s ease-in-out infinite; }
+
+    .threat { min-height: 330px; display: grid; place-items: center; align-content: center; }
+    .threat .wait { color: var(--muted); font-family: var(--serif); font-size: 1.2rem; animation: fade-only .42s ease both; }
+    .threat .warning { margin-top: 18px; padding: 7px 10px; border: 1px solid currentColor; color: var(--accent); font: 800 .75rem var(--mono); letter-spacing: .12em; animation: warning-in .45s var(--ease-spring) .85s both; }
+    .threat h1 { margin-top: 18px; max-width: 650px; font: 900 clamp(2.6rem, 12vw, 7rem)/.85 var(--sans); color: var(--accent); letter-spacing: -.09em; opacity: 0; animation: threat-in .42s var(--ease-spring) 1.55s both; }
+    .knife-cascade { opacity: 0; margin-top: 12px; font-size: clamp(1.6rem, 6vw, 2.6rem); letter-spacing: .15em; animation: knife-in .38s var(--ease-spring) both; }
+    .kc1 { animation-delay: 1.85s; } .kc2 { animation-delay: 2.08s; } .kc3 { animation-delay: 2.31s; }
+    .shake { animation: shake .55s cubic-bezier(.36,.07,.19,.97) 1.48s both; }
+    .threat-note { margin-top: 18px; color: var(--muted); font: 700 .76rem var(--mono); letter-spacing: .12em; opacity: 0; animation: fade-only .4s ease 2.55s both, pulse 1.25s ease-in-out 2.9s infinite; }
+
+    .vocab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 25px auto 0; max-width: 560px; }
+    .vocab { border: 1px solid color-mix(in srgb, var(--ink) 26%, transparent); border-radius: 13px; padding: 16px 8px; color: var(--ink); background: var(--surface); cursor: pointer; font-weight: 850; letter-spacing: -.025em; transition: transform .25s var(--ease-spring), background .25s ease; }
+    .vocab:hover, .vocab:focus-visible { transform: translateY(-4px) rotate(-1deg); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+    .vocab.active { animation: card-react .56s var(--ease-spring); }
+    .vocab-summary { min-height: 2.9em; margin-top: 16px; color: var(--muted); }
+
+    .evidence { width: min(100%, 680px); min-height: 410px; margin: 0 auto; position: relative; }
+    .case-title { margin-top: 6px; font: 800 .72rem var(--mono); letter-spacing: .18em; color: var(--muted); }
+    .exhibit { position: absolute; width: min(35vw, 162px); min-width: 108px; padding: 10px; border: 1px solid rgba(41,34,21,.16); background: #fffdf7; color: #261f16; box-shadow: 0 10px 20px rgba(42,32,11,.17); text-align: left; opacity: 0; }
+    .exhibit.show { animation: exhibit-in .55s var(--ease-spring) both; }
+    .exhibit small { display: block; color: rgba(38,31,22,.52); font: 800 9px var(--mono); letter-spacing: .08em; }
+    .exhibit strong { display: block; margin-top: 6px; font-size: 1.55rem; }
+    .exhibit em { display: block; margin-top: 4px; color: rgba(38,31,22,.68); font: italic .71rem var(--serif); }
+    .ex1 { left: 6%; top: 12%; transform: rotate(-7deg); } .ex2 { right: 6%; top: 15%; transform: rotate(6deg); }
+    .ex3 { left: 18%; top: 46%; transform: rotate(4deg); } .ex4 { right: 16%; top: 49%; transform: rotate(-5deg); }
+    .ex5 { left: 39%; top: 69%; transform: rotate(2deg); }
+    .evidence .continue { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); }
+
+    .tea-card { width: min(100%, 480px); margin: auto; padding: clamp(22px, 6vw, 36px); border: 1px solid rgba(98,64,28,.2); border-radius: 22px; background: rgba(255,251,241,.58); box-shadow: 0 20px 54px rgba(69,41,10,.13); }
+    .tea-cup { margin: 11px 0; font-size: 3.7rem; animation: tea-fall .7s var(--ease-out) both; }
+    .tea-card textarea { display: block; width: 100%; min-height: 102px; margin-top: 19px; resize: vertical; border: 1px solid rgba(98,64,28,.4); border-radius: 13px; padding: 12px 14px; color: #3a2512; background: rgba(255,255,255,.82); line-height: 1.45; }
+    .tea-status { min-height: 1.5em; margin-top: 13px; font-size: .9rem; color: var(--muted); }
+    .privacy { margin-top: 10px; color: var(--muted); font: .69rem/1.4 var(--mono); }
+
+    .argument { margin-top: 20px; display: grid; gap: 8px; }
+    .argument span { display: inline-block; width: fit-content; max-width: 90%; padding: 8px 11px; border-radius: 12px; background: var(--surface); font-size: .9rem; opacity: 0; }
+    .argument span:nth-child(odd) { justify-self: start; animation: argue-left .42s var(--ease-spring) both; }
+    .argument span:nth-child(even) { justify-self: end; animation: argue-right .42s var(--ease-spring) .18s both; }
+
+    .chaos { position: relative; width: min(100%, 620px); height: 330px; margin: 25px auto 0; border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 22px; overflow: hidden; }
+    .chaos .btn { position: absolute; min-width: 0; padding: 9px 13px; font-size: .69rem; transition: left .25s var(--ease-spring), top .25s var(--ease-spring), opacity .25s ease, transform .25s var(--ease-spring); }
+    .chaos .real { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .chaos-note { min-height: 1.5em; margin-top: 12px; color: var(--muted); }
+
+    .letter { max-width: 590px; margin: auto; text-align: left; }
+    .letter .kicker { text-align: center; }
+    .letter-text { min-height: 10em; white-space: pre-line; font: clamp(1.08rem, 4.1vw, 1.52rem)/1.62 var(--serif); }
+    .letter-text .cursor { display: inline-block; width: .5ch; border-bottom: 2px solid currentColor; animation: blink .75s step-end infinite; }
+    .heart { margin: 22px 0 0; text-align: center; font-size: 2.2rem; opacity: 0; transform: scale(.4); }
+    .heart.show { animation: heart-in .55s var(--ease-spring) both; }
+    .letter .row { justify-content: center; }
+
+    .finale { text-align: center; }
+    .finale .bye { color: var(--muted); font: clamp(1.25rem, 5vw, 2rem) var(--serif); }
+    .finale h1 { margin-top: 35px; color: var(--accent); font-family: var(--sans); opacity: 0; animation: finale-in .55s var(--ease-spring) 2.2s both; }
+    .finale .survived { margin-top: 12px; opacity: 0; animation: fade-only .4s ease 2.63s both; }
+    .finale .row { opacity: 0; animation: fade-only .4s ease 3.05s both; }
+
+    .particle { position: fixed; z-index: 4; font-size: 1rem; opacity: 0; animation: spark-out .85s var(--ease-out) both; }
+
+    body[data-theme="memory"] { --bg: #0c1833; --ink: #e3edff; --muted: rgba(227,237,255,.68); --accent: #91afff; --surface: rgba(255,255,255,.06); }
+    body[data-theme="friends"] { --bg: #fbe9ed; --ink: #3a1f2a; --muted: rgba(58,31,42,.63); --accent: #cd4f74; --surface: rgba(255,255,255,.5); }
+    body[data-theme="emoji"] { --bg: #eee8fb; --ink: #281f42; --muted: rgba(40,31,66,.63); --accent: #8963d2; --surface: rgba(255,255,255,.38); }
+    body[data-theme="pookie"] { --bg: #160b19; --ink: #f9ecff; --muted: rgba(249,236,255,.67); --accent: #ff76cb; --surface: rgba(255,255,255,.06); }
+    body[data-theme="attitude"] { --bg: #0e0e10; --ink: #f5f5f7; --muted: rgba(245,245,247,.65); --accent: #f5f5f7; --surface: rgba(255,255,255,.08); }
+    body[data-theme="threat"] { --bg: #1a1015; --ink: #fff4f6; --muted: rgba(255,244,246,.65); --accent: #ff5077; --surface: rgba(255,255,255,.08); }
+    body[data-theme="vocab"] { --bg: #fff7c8; --ink: #382d11; --muted: rgba(56,45,17,.64); --accent: #ea6f37; --surface: rgba(255,255,255,.53); }
+    body[data-theme="evidence"] { --bg: #d8ceb9; --ink: #261f16; --muted: rgba(38,31,22,.64); --accent: #9a4539; --surface: rgba(255,253,247,.5); }
+    body[data-theme="tea"] { --bg: #f4e4c9; --ink: #3a2512; --muted: rgba(58,37,18,.66); --accent: #9b6233; --surface: rgba(255,251,241,.56); }
+    body[data-theme="question"] { --bg: #17181c; --ink: #f4f3ef; --muted: rgba(244,243,239,.64); --accent: #cfddff; --surface: rgba(255,255,255,.08); }
+    body[data-theme="chaos"] { --bg: #10241d; --ink: #e8ffee; --muted: rgba(232,255,238,.65); --accent: #72e4a5; --surface: rgba(255,255,255,.08); }
+    body[data-theme="letter"], body[data-theme="finale"] { --bg: #faf9f5; --ink: #24221d; --muted: rgba(36,34,29,.64); --accent: #e4557d; --surface: rgba(255,255,255,.58); }
+
+    @keyframes panel-pop { from { opacity: 0; transform: scale(.86); filter: blur(9px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes panel-slide { from { opacity: 0; transform: translateY(42px) rotate(1deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes panel-drop { 0% { opacity: 0; transform: translateY(-90px) scale(.92); } 72% { opacity: 1; transform: translateY(8px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+    @keyframes panel-cut { from { opacity: 0; transform: scale(1.08); filter: blur(14px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes hello-in { from { opacity: 0; transform: scale(.72) rotate(-5deg); } to { opacity: 1; transform: none; } }
+    @keyframes hello-away { to { opacity: 0; transform: scale(.7) translateY(-22px); filter: blur(6px); } }
+    @keyframes fly-across { from { opacity: 0; transform: translate(-160%, -50%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+    @keyframes hope-in { from { opacity: 0; transform: translateY(18px) rotate(-3deg); } to { opacity: .75; transform: none; } }
+    @keyframes dissolve-up { to { opacity: 0; transform: translate(-50%, calc(-50% - 16px)); filter: blur(7px); } }
+    @keyframes question-in { from { opacity: 0; transform: scale(.82); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes button-bounce { 50% { transform: scale(.78); } 100% { transform: scale(1.12); } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes found-in { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: none; } }
+    @keyframes text-pop { from { opacity: 0; transform: translateY(9px) scale(.86); } to { opacity: 1; transform: none; } }
+    @keyframes token-in { from { opacity: 0; transform: scale(.25) rotate(-22deg); } to { opacity: 1; transform: none; } }
+    @keyframes float { 50% { transform: translateY(-13px) rotate(4deg); } }
+    @keyframes wiggle { 25% { transform: rotate(10deg); } 75% { transform: rotate(-9deg); } }
+    @keyframes bounce { 50% { transform: translateY(-17px) scale(1.07,.93); } }
+    @keyframes tilt { 50% { transform: rotate(15deg) translateY(-5px); } }
+    @keyframes drop-jiggle { 0% { transform: translateY(-70px); } 65% { transform: translateY(8px) scale(1.06,.92); } 82% { transform: translateY(-4px); } 100% { transform: none; } }
+    @keyframes result-in { from { opacity: 0; transform: scale(.35) rotate(-8deg); } to { opacity: 1; transform: none; } }
+    @keyframes scan { from { top: 4%; } to { top: 96%; } }
+    @keyframes letter-pop { from { opacity: 0; transform: translate(var(--x), var(--y)) scale(.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+    @keyframes spark-out { 0% { opacity: 0; transform: translate(0,0) scale(.4) rotate(0); } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.4) rotate(130deg); } }
+    @keyframes nail-fall { 0% { opacity: 0; transform: translateY(-160px) rotate(-30deg); } 70% { opacity: 1; transform: translateY(8px) rotate(7deg) scale(1.1,.9); } 100% { opacity: 1; transform: none; } }
+    @keyframes attitude-in { from { opacity: 0; transform: translateY(25px) rotate(7deg) scale(.75); } to { opacity: 1; transform: rotate(-2deg); } }
+    @keyframes knives { 50% { transform: translateX(8px) rotate(4deg); } }
+    @keyframes fade-only { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes warning-in { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+    @keyframes threat-in { from { opacity: 0; transform: scale(.6) skewX(-8deg); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes knife-in { from { opacity: 0; transform: translateX(-65px) rotate(-30deg); } to { opacity: 1; transform: none; } }
+    @keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(5px); } 30%,50%,70% { transform: translateX(-8px); } 40%,60% { transform: translateX(8px); } }
+    @keyframes pulse { 50% { opacity: .48; } }
+    @keyframes card-react { 35% { transform: scale(1.08) rotate(-3deg); } 65% { transform: scale(.95) rotate(2deg); } }
+    @keyframes exhibit-in { from { opacity: 0; transform: translateY(-85px) rotate(-16deg) scale(.75); } to { opacity: 1; } }
+    @keyframes tea-fall { from { opacity: 0; transform: translateY(-100px) rotate(-22deg); } 72% { opacity: 1; transform: translateY(6px) rotate(8deg) scale(1.1,.9); } to { opacity: 1; transform: none; } }
+    @keyframes argue-left { from { opacity: 0; transform: translateX(-28px) rotate(-4deg); } to { opacity: 1; transform: none; } }
+    @keyframes argue-right { from { opacity: 0; transform: translateX(28px) rotate(4deg); } to { opacity: 1; transform: none; } }
+    @keyframes heart-in { from { opacity: 0; transform: scale(.25) rotate(-25deg); } to { opacity: 1; transform: none; } }
+    @keyframes finale-in { from { opacity: 0; transform: scale(.5) rotate(-4deg); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 390px) { .vocab-grid { gap: 8px; } .vocab { padding: 13px 5px; font-size: .82rem; } .evidence { min-height: 390px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+      .memory-question, .fingerprint-result, .finale h1, .finale .survived, .finale .row { opacity: 1; }
+    }
+  </style>
+</head>
+<body data-theme="intro">
+  <main id="app" aria-live="polite"></main>
+  <div id="fx" aria-hidden="true"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script>
+    /* Edit this one value before sharing if you want the closing note to be personal. */
+    const CONFIG = {
+      closingMessage: `Okay, jokes aside for a second.\n\nI'm genuinely glad you exist in my life.\nThank you for putting up with all of this — and with me.`,
+    };
+
+    const app = document.querySelector('#app');
+    const fx = document.querySelector('#fx');
+    const canvas = document.querySelector('#confetti');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersHover = matchMedia('(hover: hover)').matches;
+    let run = null;
+    let confettiFrame = 0;
+
+    const escapeHTML = (value) => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const rand = (min, max) => min + Math.random() * (max - min);
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    function createRun() {
+      if (run) run.abort.abort();
+      const abort = new AbortController();
+      const timers = new Set();
+      const cleanups = new Set();
+      const ctx = {
+        abort,
+        signal: abort.signal,
+        timers,
+        cleanups,
+        wait(ms) {
+          return new Promise(resolve => {
+            const id = setTimeout(() => { timers.delete(id); resolve(!abort.signal.aborted); }, reduceMotion ? Math.min(ms, 80) : ms);
+            timers.add(id);
+            abort.signal.addEventListener('abort', () => { clearTimeout(id); timers.delete(id); resolve(false); }, { once: true });
+          });
+        },
+        on(node, event, fn, options) {
+          node.addEventListener(event, fn, options);
+          cleanups.add(() => node.removeEventListener(event, fn, options));
+        },
+      };
+      abort.signal.addEventListener('abort', () => {
+        for (const id of timers) clearTimeout(id);
+        for (const cleanup of cleanups) cleanup();
+        timers.clear(); cleanups.clear();
+      }, { once: true });
+      run = ctx;
+      return ctx;
+    }
+
+    function mount(ctx, theme, html, enter = 'enter-pop') {
+      document.body.dataset.theme = theme;
+      app.replaceChildren();
+      const stage = document.createElement('section');
+      stage.className = `stage ${enter}`;
+      stage.innerHTML = html;
+      app.append(stage);
+      return stage;
+    }
+
+    function next(stage) { stages[stage](); }
+    function button(stage, label = 'Continue', className = '') {
+      return `<button class="btn ${className}" data-next="${stage}">${label}</button>`;
+    }
+    function wireNext(ctx, root) {
+      root.querySelectorAll('[data-next]').forEach(node => ctx.on(node, 'click', () => next(Number(node.dataset.next))));
+    }
+    function burst(x = innerWidth / 2, y = innerHeight / 2, count = 18, chars = ['✦','✧','●']) {
+      if (reduceMotion) count = Math.min(count, 5);
+      for (let i = 0; i < count; i++) {
+        const particle = document.createElement('span');
+        particle.className = 'particle';
+        particle.textContent = chars[i % chars.length];
+        particle.style.left = `${x}px`; particle.style.top = `${y}px`;
+        particle.style.setProperty('--dx', `${rand(-130, 130)}px`);
+        particle.style.setProperty('--dy', `${rand(-135, 115)}px`);
+        particle.style.color = 'var(--accent)';
+        fx.append(particle);
+        particle.addEventListener('animationend', () => particle.remove(), { once: true });
+      }
+    }
+    function setDodge(ctx, node, zone, { attempts = 4, onDodge, onDone } = {}) {
+      let count = 0;
+      let placed = false;
+      const move = () => {
+        if (count >= attempts) return;
+        const zoneBox = zone.getBoundingClientRect();
+        const buttonBox = node.getBoundingClientRect();
+        const x = Math.max(0, Math.random() * Math.max(0, zoneBox.width - buttonBox.width));
+        const y = Math.max(0, Math.random() * Math.max(0, zoneBox.height - buttonBox.height));
+        node.style.transform = 'none'; node.style.left = `${x}px`; node.style.top = `${y}px`;
+        placed = true; count += 1; onDodge?.(count);
+        if (count === attempts) onDone?.();
+      };
+      if (prefersHover) {
+        ctx.on(zone, 'pointermove', event => {
+          const rect = node.getBoundingClientRect();
+          const distance = Math.hypot(event.clientX - (rect.left + rect.width / 2), event.clientY - (rect.top + rect.height / 2));
+          if (distance < 72) move();
+        });
+      }
+      ctx.on(node, 'click', event => {
+        if (count < attempts) { event.preventDefault(); move(); }
+      });
+      return { move, get count() { return count; }, get placed() { return placed; } };
+    }
+
+    async function stage1() {
+      const ctx = createRun();
+      const root = mount(ctx, 'intro', `
+        <div class="panel hi-seq">
+          <span class="floating-word hello-one">Hi</span><span class="floating-word hello-two">Hi</span>
+          <div class="opening-line"><h1>Hi, I hope I don't bother you.</h1><span class="hopefully">(hopefully)</span></div>
+          <div class="memory-question"><div><h1>Do you remember me?</h1><div class="row"><button class="btn" id="rememberYes">Yes</button><div class="no-slot" id="noSlot"><button class="btn ghost dodge" id="rememberNo">No</button></div></div><div class="haww" id="haww">Haww 😭</div></div></div>
+        </div>`,'enter-cut');
+      const yes = root.querySelector('#rememberYes');
+      const haww = root.querySelector('#haww');
+      setDodge(ctx, root.querySelector('#rememberNo'), root.querySelector('#noSlot'), {
+        attempts: 4,
+        onDodge: count => { if (count >= 2) haww.classList.add('show'); },
+        onDone: () => root.querySelector('#rememberNo').disabled = true,
+      });
+      ctx.on(yes, 'click', () => { yes.classList.add('button-bounce'); setTimeout(() => next(2), reduceMotion ? 0 : 250); });
+    }
+
+    async function stage2() {
+      const ctx = createRun();
+      const root = mount(ctx, 'memory', `<div class="panel"><div class="terminal"><div class="terminal-title">MEMORY VERIFICATION</div><div class="status cursor" id="scanStatus">Locating memories</div><div class="track"><div class="fill" id="scanFill"></div></div><div class="percent" id="scanPercent">0%</div><div id="scanActions"></div></div></div>`, 'enter-cut');
+      const fill = root.querySelector('#scanFill'); const percent = root.querySelector('#scanPercent'); const status = root.querySelector('#scanStatus'); const actions = root.querySelector('#scanActions');
+      const setProgress = (value, label) => { fill.style.width = `${value}%`; percent.textContent = `${value}%`; if (label) status.textContent = label; };
+      const checkpoints = [[20, 'Scanning memories'], [43, 'Checking recognition'], [70, 'Cross-referencing'], [80, 'Unexpected familiarity detected'], [99, 'Almost there…']];
+      for (const [value, label] of checkpoints) { if (!await ctx.wait(value === 80 ? 560 : 430)) return; setProgress(value, label); }
+      if (!await ctx.wait(760)) return;
+      status.textContent = 'MEMORY VERIFICATION INCOMPLETE';
+      actions.innerHTML = button(0, 'Manually complete', 'ghost');
+      const manual = actions.querySelector('[data-next]');
+      ctx.on(manual, 'click', async () => {
+        manual.disabled = true; setProgress(100, 'PERSON FOUND');
+        if (!await ctx.wait(450)) return;
+        actions.innerHTML = `<div class="found">✓ PERSON FOUND</div><p class="small">Unfortunately, you remember me.</p><div class="row compact">${button(3)}</div>`;
+        wireNext(ctx, actions);
+      });
+    }
+
+    async function stage3() {
+      const ctx = createRun();
+      const root = mount(ctx, 'friends', `<div class="panel"><p class="kicker">friendship verification</p><h1>Are we still friends?</h1><div class="choice-field"><div class="row"><button class="btn" id="friendYes">Yes</button><button class="btn ghost" id="friendNo">No</button></div><p class="subline" id="friendSub"></p></div></div>`, 'enter-pop');
+      const yes = root.querySelector('#friendYes'); const no = root.querySelector('#friendNo'); const sub = root.querySelector('#friendSub');
+      let noCount = 0;
+      const finish = async (message) => {
+        yes.disabled = no.disabled = true; sub.textContent = message;
+        if (!await ctx.wait(620)) return;
+        sub.insertAdjacentHTML('afterend', `<div class="row compact">${button(4)}</div>`); wireNext(ctx, root);
+      };
+      ctx.on(yes, 'click', () => finish('Good. Correct answer.'));
+      ctx.on(no, 'click', () => {
+        noCount += 1;
+        no.style.transform = `scale(${Math.max(.43, 1 - noCount * .17)})`;
+        yes.style.transform = `scale(${Math.min(1.44, 1 + noCount * .11)})`;
+        sub.textContent = ['Wait, seriously?', 'Are you sure about that?', 'The button is losing patience.'][Math.min(noCount - 1, 2)];
+        if (noCount >= 3) finish("Fine. You're still my friend.");
+      });
+    }
+
+    async function stage4() {
+      const ctx = createRun();
+      const root = mount(ctx, 'emoji', `<div class="panel"><p class="kicker">communication analysis</p><h2>Your primary responses have been identified.</h2><div class="fingerprint"><span class="emoji-token token-a">🥹</span><span class="emoji-token token-b">😂</span><span class="emoji-token token-c">💪</span><span class="emoji-token token-d">💅</span><span class="emoji-token token-e">🗡️</span><div class="fingerprint-result"><div class="emoji-stack">🥹 😂 💪 💅</div><p class="small">(Ajmer aaunga maar khane)</p><div class="row compact">${button(5)}</div></div></div></div>`, 'enter-slide');
+      if (!await ctx.wait(2250)) return;
+      burst(innerWidth / 2, innerHeight / 2, 15, ['✦','✨','·']);
+      wireNext(ctx, root);
+    }
+
+    async function stage5() {
+      const ctx = createRun();
+      const root = mount(ctx, 'pookie', `<div class="panel"><div class="scan"></div><p class="kicker">communication analysis</p><p class="lead">Something else has been detected.</p><p class="small">AFFECTION LEVEL: SUSPICIOUS</p><div class="pookie" id="pookie"></div><div id="pookieAction"></div></div>`, 'enter-cut');
+      const word = 'POOKIE ✨'; const pookie = root.querySelector('#pookie');
+      for (let i = 0; i < word.length; i++) { if (!await ctx.wait(105)) return; const letter = document.createElement('span'); letter.textContent = word[i] === ' ' ? '\u00a0' : word[i]; letter.style.animationDelay = `${i * .02}s`; pookie.append(letter); }
+      burst(innerWidth / 2, innerHeight / 2, 18, ['✨','💗','✦']);
+      if (!await ctx.wait(430)) return;
+      const action = root.querySelector('#pookieAction'); action.innerHTML = `<div class="row">${button(0, "I didn't say that", 'ghost')}</div>`;
+      const deny = action.querySelector('button');
+      ctx.on(deny, 'click', async () => { deny.disabled = true; action.insertAdjacentHTML('beforeend', `<div class="liar">Liar.</div>`); burst(innerWidth / 2, innerHeight * .68, 9, ['💖','✦']); if (!await ctx.wait(620)) return; action.insertAdjacentHTML('beforeend', `<div class="row compact">${button(6)}</div>`); wireNext(ctx, action); });
+    }
+
+    async function stage6() {
+      const ctx = createRun();
+      const root = mount(ctx, 'attitude', `<div class="panel"><p class="kicker">primary response identified</p><p class="lead">When faced with an argument…</p><div class="nail-display">💅</div><div class="attitude"><h1>I said what I said.</h1></div><div class="row">${button(7)}</div></div>`, 'enter-drop');
+      wireNext(ctx, root);
+    }
+
+    async function stage7() {
+      const ctx = createRun();
+      const root = mount(ctx, 'attitude', `<div class="panel"><p class="kicker">secondary response detected</p><h1>Warning.</h1><div class="knife-line">🗡️ 🗡️</div><p class="lead">You have been given an opportunity to explain yourself.</p><div class="dodge-zone" id="explainZone"><button class="btn dodge" id="explain">Explain</button></div><p class="dodge-meter" id="explainMeter"></p><div id="explainAction"></div></div>`, 'enter-cut');
+      const meter = root.querySelector('#explainMeter'); const action = root.querySelector('#explainAction');
+      setDodge(ctx, root.querySelector('#explain'), root.querySelector('#explainZone'), { attempts: 5, onDodge: count => meter.textContent = ['Nope.', 'Try again.', 'Almost convincing.', 'Still no.', 'Explanation rejected. 😂'][count - 1], onDone: () => { root.querySelector('#explain').disabled = true; action.innerHTML = `<div class="row compact">${button(8)}</div>`; wireNext(ctx, action); } });
+    }
+
+    async function stage8() {
+      const ctx = createRun();
+      const root = mount(ctx, 'threat', `<div class="panel threat"><p class="wait">Anyway…</p><p class="warning">⚠ THREAT DATABASE MATCH</p><h1>ITNA<br>MAARUNGI NA</h1><div class="knife-cascade kc1">🗡️</div><div class="knife-cascade kc2">🗡️ 🗡️</div><div class="knife-cascade kc3">🗡️ 🗡️ 🗡️</div><p class="threat-note">THREAT LEVEL: UNNECESSARY</p></div>`, 'enter-cut');
+      if (!await ctx.wait(1700)) return;
+      root.querySelector('.panel').classList.add('shake');
+      if (!await ctx.wait(1850)) return;
+      root.querySelector('.panel').innerHTML = `<p class="kicker">back to normal programming</p><h1>Anyway…</h1><div class="row">${button(9)}</div>`;
+      wireNext(ctx, root);
+    }
+
+    async function stage9() {
+      const ctx = createRun();
+      const words = [['KUTTE','A friendly accusation.'],['KUTRIYA','A more elaborate accusation.'],['HAWW','A tiny gasp of disbelief.'],['NALAYAK','Affection, with paperwork.'],['POOKIE','Evidence has been logged.'],['CURIOUS BILLA','An inquiry is underway.'],['SPILL THE TEA','A formal request for gossip.']];
+      const cards = words.map(([word], index) => `<button class="vocab" data-word="${index}">${word}</button>`).join('');
+      const root = mount(ctx, 'vocab', `<div class="panel"><p class="kicker">her vocabulary</p><h1>Officially fluent.</h1><p class="lead">Tap a word to translate it.</p><div class="vocab-grid">${cards}</div><p class="vocab-summary" id="vocabSummary">Everything is said with love. Probably.</p><div class="row compact">${button(10)}</div></div>`, 'enter-slide');
+      const summary = root.querySelector('#vocabSummary');
+      root.querySelectorAll('[data-word]').forEach(card => ctx.on(card, 'click', () => { card.classList.remove('active'); void card.offsetWidth; card.classList.add('active'); summary.textContent = words[Number(card.dataset.word)][1]; }));
+      wireNext(ctx, root);
+    }
+
+    async function stage10() {
+      const ctx = createRun();
+      const root = mount(ctx, 'evidence', `<div class="panel"><p class="case-title">CASE FILE · EVIDENCE ROOM</p><div class="evidence"><article class="exhibit ex1"><small>EXHIBIT 01</small><strong>🍫</strong><em>KitKat evidence</em></article><article class="exhibit ex2"><small>EXHIBIT 02</small><strong>💅</strong><em>Painted fingernail</em></article><article class="exhibit ex3"><small>EXHIBIT 03</small><strong>🗡️🗡️</strong><em>Double knife</em></article><article class="exhibit ex4"><small>EXHIBIT 04</small><strong>🥹</strong><em>Emotional sticker</em></article><article class="exhibit ex5"><small>EXHIBIT 05</small><strong>🖼️</strong><em>Mona Lisa energy</em></article><div class="continue">${button(11, 'Spill the tea ☕')}</div></div></div>`, 'enter-slide');
+      const exhibits = [...root.querySelectorAll('.exhibit')];
+      for (const exhibit of exhibits) { if (!await ctx.wait(300)) return; exhibit.classList.add('show'); }
+      if (!await ctx.wait(150)) return; wireNext(ctx, root);
+    }
+
+    async function stage11() {
+      const ctx = createRun();
+      const root = mount(ctx, 'tea', `<div class="panel"><div class="tea-card"><p class="kicker">☕ spill the tea</p><h1>Tea accepted.</h1><div class="tea-cup">☕</div><p class="small">Okay, spill it here…</p><textarea id="teaInput" aria-label="Your tea" maxlength="500" placeholder="type your tea..."></textarea><div class="row compact"><button class="btn" id="sendTea">Send tea</button></div><p class="tea-status" id="teaStatus"></p><p class="privacy">Stored only in this open page. Nothing is sent anywhere.</p></div></div>`, 'enter-drop');
+      const input = root.querySelector('#teaInput'); const send = root.querySelector('#sendTea'); const status = root.querySelector('#teaStatus');
+      ctx.on(send, 'click', async () => { const message = input.value.trim(); if (!message) { status.textContent = 'Even the tea needs a few words. ☕'; return; } send.disabled = true; status.textContent = 'Receiving…'; if (!await ctx.wait(520)) return; status.textContent = 'TEA RECEIVED.'; input.disabled = true; root.querySelector('.row.compact').insertAdjacentHTML('beforeend', button(12)); wireNext(ctx, root); });
+    }
+
+    async function stage12() {
+      const ctx = createRun();
+      const root = mount(ctx, 'question', `<div class="panel"><p class="kicker">interrogation</p><h1>Have I ever annoyed you?</h1><div class="row"><button class="btn" id="annoyedYes">Yes</button><button class="btn ghost" id="annoyedNo">No</button></div><div id="argumentArea"></div></div>`, 'enter-cut');
+      const yes = root.querySelector('#annoyedYes'); const no = root.querySelector('#annoyedNo'); const area = root.querySelector('#argumentArea');
+      let noCount = 0;
+      const finish = async (honesty) => { yes.disabled = no.disabled = true; area.innerHTML = `<p class="response">${honesty ? 'Fair. Honesty has been recorded.' : 'The website has lost confidence in your honesty.'}</p>`; if (!honesty) { if (!await ctx.wait(350)) return; area.innerHTML += `<div class="argument"><span>YES: “She is lying.”</span><span>NO: “Do not listen to him.”</span><span>YES: “EXACTLY.”</span></div>`; } if (!await ctx.wait(honesty ? 530 : 1050)) return; area.insertAdjacentHTML('beforeend', `<div class="row compact">${button(13)}</div>`); wireNext(ctx, area); };
+      ctx.on(yes, 'click', () => finish(true));
+      ctx.on(no, 'click', () => { noCount += 1; area.innerHTML = `<p class="response">${['Liar.', 'Are you sure?', 'Interesting.'][Math.min(noCount - 1, 2)]}</p>`; if (noCount >= 3) finish(false); });
+    }
+
+    async function stage13() {
+      const ctx = createRun();
+      const labels = ['YES 😭','YES???','YES ✓','YES YES','YES BUT WHY','YES 🥹','YES (probably)'];
+      const root = mount(ctx, 'chaos', `<div class="panel"><p class="kicker">final confirmation</p><h1 id="chaosTitle">Do you want to continue?</h1><div class="chaos" id="chaos"><button class="btn real" id="realYes">Yes</button></div><p class="chaos-note" id="chaosNote"></p></div>`, 'enter-drop');
+      const zone = root.querySelector('#chaos'); const real = root.querySelector('#realYes'); const title = root.querySelector('#chaosTitle'); const note = root.querySelector('#chaosNote');
+      let escaped = false;
+      function place(node) { const rect = zone.getBoundingClientRect(); const width = node.offsetWidth || 100; const height = node.offsetHeight || 40; node.style.left = `${rand(6, Math.max(7, rect.width - width - 6))}px`; node.style.top = `${rand(10, Math.max(11, rect.height - height - 10))}px`; node.style.transform = `rotate(${rand(-8, 8)}deg)`; }
+      function makeDecoy(label, index) { const decoy = document.createElement('button'); decoy.className = 'btn ghost'; decoy.textContent = label; zone.append(decoy); place(decoy); decoy.style.opacity = '0'; requestAnimationFrame(() => { decoy.style.opacity = '1'; }); ctx.on(decoy, 'click', () => { const mode = index % 4; if (mode === 0) { place(decoy); } else if (mode === 1) { decoy.style.opacity = '0'; setTimeout(() => decoy.remove(), 250); } else if (mode === 2) { decoy.style.transform += ' scale(1.25)'; setTimeout(() => { if (decoy.isConnected) place(decoy); }, 250); } else { decoy.animate([{ transform: decoy.style.transform }, { transform: `${decoy.style.transform} rotate(150deg) scale(.2)`, opacity: 0 }], { duration: 300, fill: 'forwards' }); setTimeout(() => decoy.remove(), 300); } }); }
+      ctx.on(real, 'click', () => {
+        if (!escaped) { escaped = true; title.textContent = 'The real one is still here somewhere.'; note.textContent = 'One more tap. If you can find it.'; labels.forEach(makeDecoy); place(real); burst(zone.getBoundingClientRect().left + zone.getBoundingClientRect().width / 2, zone.getBoundingClientRect().top + zone.getBoundingClientRect().height / 2, 15, ['✓','?','✦']); }
+        else { real.disabled = true; real.animate([{ transform: real.style.transform }, { transform: `${real.style.transform} scale(1.25)` }], { duration: 230, fill: 'forwards' }); setTimeout(() => next(14), reduceMotion ? 0 : 330); }
+      });
+    }
+
+    async function stage14() {
+      const ctx = createRun();
+      const root = mount(ctx, 'letter', `<div class="panel letter"><p class="kicker">okay, jokes aside</p><div class="letter-text" id="letterText"><span class="cursor"></span></div><div class="heart" id="letterHeart">❤️</div><div class="row" id="letterAction"></div></div>`, 'enter-slide');
+      const output = root.querySelector('#letterText'); const cursor = output.querySelector('.cursor');
+      let written = '';
+      for (const char of CONFIG.closingMessage) { if (!await ctx.wait(char === '\n' ? 70 : 15)) return; written += char; cursor.before(document.createTextNode(char)); }
+      cursor.remove(); root.querySelector('#letterHeart').classList.add('show');
+      if (!await ctx.wait(460)) return;
+      root.querySelector('#letterAction').innerHTML = button(15); wireNext(ctx, root);
+    }
+
+    async function stage15() {
+      const ctx = createRun();
+      const root = mount(ctx, 'finale', `<div class="panel finale"><p class="bye">Okay. Bye.</p><h1>You actually thought there was an exit? 😂</h1><p class="survived">You survived.</p><div class="row"><button class="btn" id="replay">Replay</button></div></div>`, 'enter-cut');
+      if (!await ctx.wait(2250)) return; launchConfetti();
+      ctx.on(root.querySelector('#replay'), 'click', () => { stopConfetti(); next(1); });
+    }
+
+    const stages = { 1: stage1, 2: stage2, 3: stage3, 4: stage4, 5: stage5, 6: stage6, 7: stage7, 8: stage8, 9: stage9, 10: stage10, 11: stage11, 12: stage12, 13: stage13, 14: stage14, 15: stage15 };
+
+    function launchConfetti() {
+      stopConfetti();
+      const context = canvas.getContext('2d'); const colors = ['#ff4e8a','#ffd34e','#77e6b2','#8ea9ff','#ffffff'];
+      const resize = () => { canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio; context.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); };
+      resize();
+      const pieces = Array.from({ length: reduceMotion ? 25 : 115 }, () => ({ x: rand(0, innerWidth), y: rand(-innerHeight, 0), vx: rand(-1.5, 1.5), vy: rand(2, 5), size: rand(4, 9), rotation: rand(0, Math.PI), spin: rand(-.12, .12), color: colors[Math.floor(Math.random() * colors.length)] }));
+      const draw = () => { context.clearRect(0, 0, innerWidth, innerHeight); for (const piece of pieces) { piece.x += piece.vx; piece.y += piece.vy; piece.rotation += piece.spin; if (piece.y > innerHeight + 16) { piece.y = -16; piece.x = rand(0, innerWidth); } context.save(); context.translate(piece.x, piece.y); context.rotate(piece.rotation); context.fillStyle = piece.color; context.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 1.55); context.restore(); } confettiFrame = requestAnimationFrame(draw); };
+      addEventListener('resize', resize, { once: true }); draw();
+    }
+    function stopConfetti() { if (confettiFrame) cancelAnimationFrame(confettiFrame); confettiFrame = 0; const context = canvas.getContext('2d'); context.clearRect(0, 0, canvas.width, canvas.height); }
+
+    stage1();
+  </script>
+</body>
+</html>
